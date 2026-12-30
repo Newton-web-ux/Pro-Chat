@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini ChatGPT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="side">
+    <button id="newChat">New chat</button>
+    <input id="search" placeholder="Search chats" aria-label="Search chats">
+    <nav id="chatList"></nav>
+  </aside>
+  <main>
+    <header>
+      <button id="menu">Chats</button>
+      <select id="style" aria-label="Response style">
+        <option value="balanced">Balanced</option>
+        <option value="concise">Concise</option>
+        <option value="detailed">Detailed</option>
+      </select>
+      <button id="export">Export</button>
+      <button id="theme">Theme</button>
+    </header>
+    <div id="messages" aria-live="polite"></div>
+    <div id="pending"></div>
+    <div class="composer">
+      <button id="attach" title="Images, PDF or text files">Attach</button>
+      <input id="file" type="file" multiple hidden accept="image/png,image/jpeg,image/webp,.pdf,.txt,.csv,.md,.json,.js,.gs,.py,.html,.css">
+      <textarea id="input" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
+      <button id="send">Send</button>
+    </div>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
