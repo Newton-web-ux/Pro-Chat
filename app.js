@@ -12,16 +12,9 @@
 
   // Calls the Apps Script backend. A plain string body avoids a CORS preflight.
   async function server(action, ...args) {
-    let code = '';
-    try { code = localStorage.getItem('code') || ''; } catch (e) {}
-    if (!code) {
-      code = prompt('Enter the access code') || '';
-      try { localStorage.setItem('code', code); } catch (e) {}
-    }
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, args, code }) });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, args }) });
     const data = await res.json();
     if (!data.ok) {
-      if (data.error === 'Wrong access code.') try { localStorage.removeItem('code'); } catch (e) {}
       throw new Error(data.error);
     }
     return data.result;
