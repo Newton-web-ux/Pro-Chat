@@ -124,3 +124,102 @@
   });
   decorate();
 })();
+
+// ===== Tools panel =====
+(() => {
+  const make = (tag, text, parent, onClick) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    if (onClick) el.onclick = onClick;
+    if (parent) parent.appendChild(el);
+    return el;
+  };
+  const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } };
+  const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} };
+
+  const css = document.createElement('style');
+  css.textContent = `
+    dialog { margin:auto; width:min(520px, 92vw); max-height:85vh; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--text); }
+    dialog::backdrop { background:#0009; }
+    dialog h3 { font-size:13px; margin:16px 0 8px; opacity:.7; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+    .hit { outline:2px solid #f59e0b; outline-offset:3px; }
+    @media (min-width:701px) { body.focus aside { display:none; } }`;
+  document.head.appendChild(css);
+
+  const dialog = make('dialog', '', document.body);
+  make('button', 'Close', dialog, () => dialog.close()).style.float = 'right';
+  make('strong', 'Tools', dialog);
+  const section = title => {
+    make('h3', title, dialog);
+    const grid = make('div', '', dialog);
+    grid.className = 'grid';
+    return grid;
+  };
+  const tool = (grid, name, action) => make('button', name, grid, () => { dialog.close(); action(); });
+  make('button', '⚙ Tools', document.querySelector('header'), () => { drawSaved(); dialog.showModal(); });
+
+  const fill = text => { $('input').value = text; $('input').dispatchEvent(new Event('input')); $('input').focus(); };
+
+  const write = section('Writing and study');
+  Object.entries({
+    'Simplify': 'Explain this in simple words:',
+    'Make shorter': 'Make this shorter:',
+    'Expand': 'Expand this with more detail:',
+    'Key points': 'List the key points of:',
+    'Make a quiz': 'Create a 5-question quiz with answers about:',
+    'Study plan': 'Make a study plan for:',
+    'Résumé help': 'Improve this résumé text:',
+    'Social post': 'Write a social media post about:'
+  }).forEach(([name, prompt]) => tool(write, name, () => fill(prompt + '\n' + $('input').value)));
+
+  const chat = section('This chat');
+  const download = (name, text) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name;
+    a.click();
+  };
+  tool(chat, 'Find in chat', () => {
+    const word = (prompt('Find which word?') || '').toLowerCase();
+    const items = [...$('messages').querySelectorAll('.msg')];
+    items.forEach(el => el.classList.remove('hit'));
+    if (!word) return;
+    const hits = items.filter(el => el.textContent.toLowerCase().includes(word));
+    hits.forEach(el => el.classList.add('hit'));
+    if (hits[0]) hits[0].scrollIntoView({ behavior: 'smooth' }); else alert('Not found.');
+  });
+  tool(chat, 'Save as Markdown', () => {
+    if (!history.length) return alert('This chat is empty.');
+    download('chat.md', history.map(m => '## ' + (m.role === 'user' ? 'You' : 'AI') + '\n\n' + m.content).join('\n\n'));
+  });
+  tool(chat, 'Download code', () => {
+    const blocks = history.flatMap(m => [...m.content.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map(x => x[1]));
+    if (!blocks.length) return alert('No code in this chat.');
+    download('code.txt', blocks.join('\n\n'));
+  });
+  tool(chat, 'Statistics', () => {
+    const words = history.reduce((n, m) => n + m.content.split(/\s+/).filter(Boolean).length, 0);
+    alert('Messages: ' + history.length + '\nWords: ' + words);
+  });
+
+  const saved = section('My saved prompts');
+  function drawSaved() {
+    const list = load('prompts', []);
+    saved.replaceChildren();
+    make('button', '+ Save typed text', saved, () => {
+      const text = $('input').value.trim();
+      if (!text) return alert('Type a prompt in the message box first.');
+      store('prompts', [...list, text].slice(-12));
+      drawSaved();
+    });
+    list.forEach(text => tool(saved, text.slice(0, 24), () => fill(text)));
+    if (list.length) make('button', 'Clear saved', saved, () => { store('prompts', []); drawSaved(); });
+  }
+
+  const look = section('Appearance');
+  const accent = color => { document.body.style.setProperty('--accent', color); store('accent', color); };
+  [['Indigo', '#4f46e5'], ['Teal', '#0f766e'], ['Rose', '#be123c']].forEach(([name, color]) => tool(look, name, () => accent(color)));
+  tool(look, 'Focus mode', () => document.body.classList.toggle('focus'));
+  if (load('accent', '')) accent(load('accent', ''));
+})();
