@@ -50,10 +50,7 @@
     'Summarize': 'Summarize this:',
     'Fix grammar': 'Correct the grammar and spelling:',
     'Explain code': 'Explain this code step by step:',
-    'Write email': 'Write a professional email about:',
-    'To English': 'Translate into English:',
-    'To Hindi': 'Translate into Hindi:',
-    'To Bengali': 'Translate into Bengali:'
+    'Write email': 'Write a professional email about:'
   };
   Object.entries(tools).forEach(([name, prompt]) => make('button', name, bar, () => {
     input.value = prompt + '\n' + input.value;
@@ -66,7 +63,9 @@
   if (Speech) {
     const lang = make('select', '', bar);
     lang.setAttribute('aria-label', 'Voice language');
-    [['en-IN', 'English'], ['hi-IN', 'Hindi'], ['bn-IN', 'Bengali']]
+    [['en-IN', 'English'], ['hi-IN', 'Hindi'], ['bn-IN', 'Bengali'], ['ta-IN', 'Tamil'], ['te-IN', 'Telugu'],
+      ['mr-IN', 'Marathi'], ['gu-IN', 'Gujarati'], ['kn-IN', 'Kannada'], ['ml-IN', 'Malayalam'], ['pa-IN', 'Punjabi'],
+      ['ur-IN', 'Urdu'], ['ar-SA', 'Arabic'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['ja-JP', 'Japanese']]
       .forEach(([value, name]) => { make('option', name, lang).value = value; });
     let listening = null;
     const mic = make('button', '🎤 Speak', bar, () => {
@@ -222,4 +221,61 @@
   [['Indigo', '#4f46e5'], ['Teal', '#0f766e'], ['Rose', '#be123c']].forEach(([name, color]) => tool(look, name, () => accent(color)));
   tool(look, 'Focus mode', () => document.body.classList.toggle('focus'));
   if (load('accent', '')) accent(load('accent', ''));
+})();
+
+// ===== More languages =====
+(() => {
+  const pick = document.createElement('select');
+  pick.setAttribute('aria-label', 'Translate to');
+  ['Translate to…', 'English', 'Hindi', 'Bengali', 'Tamil', 'Telugu', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam',
+    'Punjabi', 'Odia', 'Assamese', 'Urdu', 'Nepali', 'Arabic', 'Spanish', 'French', 'German', 'Japanese', 'Chinese']
+    .forEach(name => pick.add(new Option(name)));
+  pick.onchange = () => {
+    $('input').value = 'Translate into ' + pick.value + ':\n' + $('input').value;
+    $('input').dispatchEvent(new Event('input'));
+    $('input').focus();
+    pick.selectedIndex = 0;
+  };
+  $('toolbar').prepend(pick);
+
+  // Right-to-left languages such as Urdu and Arabic display correctly
+  $('input').dir = 'auto';
+  const setDirection = () => $('messages').querySelectorAll('.msg').forEach(el => el.dir = 'auto');
+  new MutationObserver(setDirection).observe($('messages'), { childList: true });
+  setDirection();
+})();
+
+// ===== Phonetic typing (unofficial Google Input Tools endpoint; may stop working) =====
+(() => {
+  const input = $('input');
+  const pick = document.createElement('select');
+  pick.setAttribute('aria-label', 'Typing language');
+  pick.add(new Option('⌨ English', ''));
+  [['hi', 'Hindi'], ['bn', 'Bengali'], ['ta', 'Tamil'], ['te', 'Telugu'], ['mr', 'Marathi'], ['gu', 'Gujarati'],
+    ['kn', 'Kannada'], ['ml', 'Malayalam'], ['pa', 'Punjabi'], ['or', 'Odia'], ['ur', 'Urdu'], ['ne', 'Nepali'], ['ar', 'Arabic']]
+    .forEach(([code, name]) => pick.add(new Option('⌨ ' + name, code)));
+  $('toolbar').prepend(pick);
+  pick.onchange = () => input.focus();
+
+  input.addEventListener('input', async e => {
+    if (!pick.value || e.data !== ' ') return; // convert a word after Space
+    const end = input.selectionStart - 1;
+    const match = input.value.slice(0, end).match(/[A-Za-z]+$/);
+    if (!match) return;
+    const word = match[0];
+    const start = end - word.length;
+    try {
+      const res = await fetch('https://inputtools.google.com/request?num=1&itc=' + pick.value +
+        '-t-i0-und&text=' + encodeURIComponent(word));
+      const data = await res.json();
+      const result = data[0] === 'SUCCESS' && data[1][0][1][0];
+      // Skip if the text changed while waiting
+      if (!result || input.value.slice(start, end) !== word) return;
+      const cursor = input.selectionStart + result.length - word.length;
+      input.setRangeText(result, start, end);
+      input.setSelectionRange(cursor, cursor);
+    } catch (err) {
+      console.warn('Phonetic typing unavailable', err);
+    }
+  });
 })();
